@@ -1,7 +1,8 @@
-import { SESSION_COOKIE } from '../../../utils/backend';
+import { requestBackend } from '../../../utils/backend';
 
 export default defineEventHandler(async (event) => {
-  const token = getCookie(event, SESSION_COOKIE);
+  await requestBackend(event, '/auth/session', { authenticated: true });
+  const token = event.context.accessToken as string | undefined;
   if (!token)
     throw createError({
       statusCode: 401,
@@ -19,7 +20,6 @@ export default defineEventHandler(async (event) => {
     });
     clearTimeout(timeout);
     if (!response.ok || !response.body) {
-      if (response.status === 401) deleteCookie(event, SESSION_COOKIE, { path: '/' });
       throw createError({
         statusCode: response.status || 503,
         statusMessage: 'No se pudo conectar con la actividad.',

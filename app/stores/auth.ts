@@ -17,9 +17,18 @@ export const useAuthStore = defineStore('auth', {
       if (this.checked) return;
       try {
         const request = useRequestFetch();
-        const session = await request<{ authenticated: boolean; role?: AuthUser['rol'] }>(
-          '/api/auth/session',
-        );
+        const event = import.meta.server ? useRequestEvent() : undefined;
+        const response = await request.raw<{
+          authenticated: boolean;
+          role?: AuthUser['rol'];
+        }>('/api/auth/session');
+        if (import.meta.server) {
+          if (event) {
+            for (const cookie of response.headers.getSetCookie())
+              event.node.res.appendHeader('set-cookie', cookie);
+          }
+        }
+        const session = response._data!;
         this.authenticated = session.authenticated;
         this.role = session.role ?? null;
       } catch {

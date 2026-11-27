@@ -16,6 +16,8 @@ export interface RegisterInput extends LoginInput {
 
 export interface LoginResponse {
   access_token: string;
+  refresh_token: string;
+  refresh_expires_at: string;
   usuario: AuthUser;
 }
 
