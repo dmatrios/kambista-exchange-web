@@ -4,7 +4,7 @@ import { useForm } from 'vee-validate';
 import { Clock3, Search, RotateCcw } from '@lucide/vue';
 import { z } from 'zod';
 import type { UserOption } from '~/types/admin';
-import type { Transaction } from '../types/exchange';
+import type { Transaction, TransactionFilters } from '../types/exchange';
 import { formatLimaDate, formatMoney, formatRate, todayInLima } from '../utils/money';
 
 useHead({ title: 'Operaciones | Kambista' });
@@ -14,6 +14,10 @@ const auth = useAuthStore();
 const isAdmin = computed(() => auth.role === 'admin');
 const selectedUser = ref<UserOption | null>(null);
 const transactions = ref<Transaction[]>([]);
+const page = ref(1);
+const pages = ref(0);
+const total = ref(0);
+const appliedFilters = ref<TransactionFilters | null>(null);
 const loading = ref(false);
 const searched = ref(false);
 const serverError = ref('');
@@ -47,15 +51,25 @@ const [startDate] = defineField('startDate');
 const [endDate] = defineField('endDate');
 
 const submit = handleSubmit(async (filters) => {
+  appliedFilters.value = {
+    startDate: filters.startDate,
+    endDate: filters.endDate,
+    userId: isAdmin.value ? selectedUser.value?.id : undefined,
+  };
+  await loadPage(1);
+});
+
+async function loadPage(nextPage: number) {
+  if (!appliedFilters.value || loading.value) return;
   loading.value = true;
   searched.value = true;
   serverError.value = '';
   try {
-    transactions.value = await api.getHistory({
-      startDate: filters.startDate,
-      endDate: filters.endDate,
-      userId: isAdmin.value ? selectedUser.value?.id : undefined,
-    });
+    const result = await api.getHistory(appliedFilters.value, nextPage);
+    transactions.value = result.items;
+    page.value = result.page;
+    pages.value = result.pages;
+    total.value = result.total;
   } catch (error) {
     transactions.value = [];
     serverError.value = getApiErrorMessage(
@@ -65,7 +79,7 @@ const submit = handleSubmit(async (filters) => {
   } finally {
     loading.value = false;
   }
-});
+}
 
 onMounted(() => submit());
 
@@ -167,9 +181,9 @@ async function clearFilters() {
           <UiCardDescription class="mt-1">{{
             loading || !searched
               ? 'Consultando operaciones…'
-              : transactions.length === 1
+              : total === 1
                 ? '1 operación'
-                : `${transactions.length} operaciones`
+                : `${total} operaciones`
           }}</UiCardDescription>
         </div>
         <Clock3 :size="18" class="text-muted-text" aria-hidden="true" />
@@ -270,6 +284,13 @@ async function clearFilters() {
             >
           </li>
         </ul>
+        <HistoryPagination
+          :page="page"
+          :pages="pages"
+          :total="total"
+          :loading="loading"
+          @change="loadPage"
+        />
       </div>
 
       <div

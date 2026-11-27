@@ -4,6 +4,7 @@ import type {
   TransactionDetail,
   TransactionFilters,
   ExchangeRate,
+  HistoryPage,
 } from '../types/exchange';
 
 export function useApi() {
@@ -31,13 +32,15 @@ export function useApi() {
     return post<Transaction>('/api/transactions', input);
   }
 
-  function getHistory(filters: TransactionFilters) {
+  function getHistory(filters: TransactionFilters, page = 1, limit = 20) {
     const query = new URLSearchParams({
       startDate: filters.startDate,
       endDate: filters.endDate,
+      page: String(page),
+      limit: String(limit),
     });
     if (filters.userId) query.set('userId', filters.userId);
-    return get<Transaction[]>(`/api/transactions/history?${query.toString()}`);
+    return get<HistoryPage>(`/api/transactions/history?${query.toString()}`);
   }
 
   async function recoverUnauthorized<T>(request: Promise<T>): Promise<T> {

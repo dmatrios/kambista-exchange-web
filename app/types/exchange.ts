@@ -32,6 +32,14 @@ export interface TransactionFilters {
   userId?: string;
 }
 
+export interface HistoryPage {
+  items: Transaction[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
 export interface TransactionDetail extends Transaction {
   compra: number;
   venta: number;
