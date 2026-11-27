@@ -162,6 +162,7 @@ MongoDB conserva las cuentas y operaciones para el siguiente arranque.
 pnpm run lint
 pnpm run typecheck
 pnpm run format:check
+pnpm audit
 pnpm test
 pnpm exec playwright install chromium
 pnpm run test:e2e
@@ -213,6 +214,10 @@ Este modo usa cookies Secure y necesita HTTPS para iniciar sesión desde el nave
 Las páginas conectan los formularios con los flujos de la aplicación. Los componentes contienen el calendario, los campos, el comprobante y la presentación de actividad. Cada componente mantiene sus estilos y `main.css` contiene los colores y reglas base.
 
 Las llamadas de negocio viven en `app/composables`. Las rutas de `server/api` se comunican con Nest y guardan los tokens de acceso y renovación en cookies HttpOnly. La API valida los permisos y calcula el importe definitivo de cada operación.
+
+Los formularios usan Zod 4 y la interfaz pública `TypedSchema` de VeeValidate 4 mediante `app/utils/form-schema.ts`. El adaptador mantiene los mensajes por campo y las transformaciones al enviar, sin depender del paquete `@vee-validate/zod`, que requiere Zod 3. Las pruebas cubren ambas responsabilidades y los errores entre campos.
+
+`pnpm-workspace.yaml` fija versiones corregidas de dependencias transitivas mientras sus paquetes padres actualizan los rangos. Los componentes UI están en el repositorio; ejecutar la aplicación no requiere la CLI de shadcn-vue. Las pruebas unitarias usan el entorno Node y las pruebas visuales usan Chromium, sin depender de un DOM simulado.
 
 - [Diseño y componentes](docs/diseno.md)
 - [Integración con la API](docs/integracion.md)

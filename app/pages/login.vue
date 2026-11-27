@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toTypedSchema } from '@vee-validate/zod';
+import { toFormSchema } from '~/utils/form-schema';
 import { useForm } from 'vee-validate';
 import { z } from 'zod';
 
@@ -9,7 +9,7 @@ useHead({ title: 'Iniciar sesión | Kambista' });
 const auth = useAuthStore();
 const route = useRoute();
 const serverError = ref('');
-const schema = toTypedSchema(
+const schema = toFormSchema(
   z.object({
     email: z.string().trim().email('Ingresa un correo válido.').max(254),
     password: z.string().min(1, 'Ingresa tu contraseña.').max(72),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toTypedSchema } from '@vee-validate/zod';
+import { toFormSchema } from '~/utils/form-schema';
 import { useForm } from 'vee-validate';
 import { Clock3, Search, RotateCcw } from '@lucide/vue';
 import { z } from 'zod';
@@ -24,7 +24,7 @@ const serverError = ref('');
 const today = todayInLima();
 const firstDay = new Date(today + 'T00:00:00Z');
 firstDay.setUTCDate(firstDay.getUTCDate() - 29);
-const schema = toTypedSchema(
+const schema = toFormSchema(
   z
     .object({
       startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Selecciona una fecha válida.'),

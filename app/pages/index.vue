@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toTypedSchema } from '@vee-validate/zod';
+import { toFormSchema } from '~/utils/form-schema';
 import { useForm } from 'vee-validate';
 import Decimal from 'decimal.js';
 import { ArrowDownUp, Clock3, RefreshCw } from '@lucide/vue';
@@ -31,7 +31,7 @@ const currencyFrom = ref<Currency>('USD');
 const currencyTo = computed<Currency>(() =>
   currencyFrom.value === 'USD' ? 'PEN' : 'USD',
 );
-const amountSchema = toTypedSchema(
+const amountSchema = toFormSchema(
   z.object({
     monto: z
       .string()
