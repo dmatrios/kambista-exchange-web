@@ -2,7 +2,7 @@
 
 Interfaz para cambiar dólares y soles, consultar operaciones y seguir la actividad de usuarios desde una cuenta administradora. Está construida con Nuxt, Vue y TypeScript.
 
-Para usarla necesitas el backend del repositorio `kambista-exchange-api`. El orden de arranque es **MongoDB → API → web**.
+Para usarla necesitas el backend del repositorio [kambista-exchange-api](https://github.com/dmatrios/kambista-exchange-api). El orden de arranque es **MongoDB → API → web**.
 
 ## Qué necesitas
 
@@ -20,7 +20,14 @@ Kambista/
 └── kambista-exchange-web/
 ```
 
-Los comandos de instalación y configuración que siguen se ejecutan **dentro de `kambista-exchange-web`**. Los ejemplos usan PowerShell.
+## Descargar el código
+
+```powershell
+git clone https://github.com/dmatrios/kambista-exchange-web.git
+cd kambista-exchange-web
+```
+
+Si ya tienes el repositorio descargado, abre una terminal en su carpeta. Los comandos de instalación y configuración que siguen se ejecutan **dentro de `kambista-exchange-web`**. Los ejemplos usan PowerShell.
 
 ## Primera instalación
 
