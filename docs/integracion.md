@@ -30,7 +30,7 @@ El frontend calcula una estimación con `Decimal.js`, la tasa actual y las misma
 
 ## Historial
 
-La vista consulta automáticamente los últimos 30 días. El botón Buscar aplica el rango elegido. Limpiar filtros restaura ese rango, borra el ID y vuelve a consultar. El calendario permite elegir directamente el mes y escribir el año antes de seleccionar un día. Solo se listan conversiones confirmadas. Un fallo de consulta muestra un error y permite volver a buscar con los mismos filtros.
+La vista consulta automáticamente los últimos 30 días. El botón Buscar aplica el rango elegido. Limpiar filtros restaura ese rango, quita la persona seleccionada y vuelve a consultar. El calendario permite elegir directamente el mes y escribir el año antes de seleccionar un día. Solo se listan conversiones confirmadas. Un fallo de consulta muestra un error y permite volver a buscar con los mismos filtros.
 
 Los filtros envían `startDate`, `endDate` y, opcionalmente, `userId`. Se interpretan como fechas calendario de Lima e incluyen ambos extremos. El backend aplica la autorización por rol y usuario.
 

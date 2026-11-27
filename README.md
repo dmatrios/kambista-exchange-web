@@ -126,7 +126,7 @@ El administrador se crea desde el backend.
 2. Con MongoDB activo, ejecuta `pnpm admin:local` desde una terminal dentro del backend.
 3. Inicia sesión en la web con esos valores.
 
-El correo de ejemplo es `admin@kambista.local`. La contraseña es la que definiste en tu archivo local. El comando conserva la contraseña original si la cuenta ya existe.
+El correo de ejemplo es `admin@kambista.local`. La contraseña corresponde al valor de `LOCAL_ADMIN_PASSWORD` del archivo `.env` del backend. El comando conserva la contraseña original si la cuenta ya existe.
 
 Con esta cuenta puedes buscar personas por nombre o correo en Operaciones y abrir la pestaña Actividad. Esa vista muestra las últimas 50 operaciones de todas las cuentas.
 
