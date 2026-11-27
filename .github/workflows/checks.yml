@@ -25,3 +25,43 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:e2e
       - run: pnpm run build
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8.0.38-noble
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: kambista-exchange-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kambista-exchange-web
+      - uses: actions/checkout@v4
+        with:
+          repository: dmatrios/kambista-exchange-api
+          ref: 6a605727f92612ef288a7635868b7da989341976
+          path: kambista-exchange-api
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: '**/pnpm-lock.yaml'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir ../kambista-exchange-api install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:integration
+        env:
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/kambista_test

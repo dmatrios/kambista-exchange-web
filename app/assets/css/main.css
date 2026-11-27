@@ -24,7 +24,7 @@
   --secondary: #e8f1f8;
   --secondary-foreground: #163858;
   --muted: #edf2f6;
-  --muted-foreground: #637587;
+  --muted-foreground: #5c6f82;
   --accent: #e6f5ef;
   --accent-foreground: #087a58;
   --destructive: #b42318;
@@ -42,7 +42,7 @@
   --canvas: #f4f7fa;
   --line: #e1e8ef;
   --ink: #172b3c;
-  --muted-text: #637587;
+  --muted-text: #5c6f82;
 }
 
 @theme inline {

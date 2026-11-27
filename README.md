@@ -150,7 +150,7 @@ MongoDB conserva las cuentas y operaciones para el siguiente arranque.
 | --- | --- |
 | No abre la web | Comprueba que `pnpm dev` siga activo y usa la dirección que imprimió Nuxt |
 | La web dice que la API no está disponible | Abre la ruta de salud de la API y revisa `NUXT_BACKEND_API_BASE` en el `.env` de la web |
-| El login vuelve a aparecer después de un tiempo | La sesión dura 15 minutos por defecto. Inicia sesión de nuevo |
+| El login vuelve a aparecer después de un tiempo | El acceso se renueva automáticamente durante una sesión de hasta 7 días. Al vencer o revocarse la sesión, vuelve a iniciar sesión |
 | Nuxt usa un puerto distinto de 3000 | Otro proceso está ocupando ese puerto. Usa la dirección nueva o detén el proceso anterior |
 | El administrador ve sus propias operaciones | En Operaciones elige una persona en el buscador. Para la actividad general abre Actividad |
 | No aparece Actividad | Comprueba que la cuenta tenga rol `admin`. Si cambiaste el rol, cierra sesión y vuelve a entrar |
@@ -168,9 +168,29 @@ pnpm run test:e2e
 pnpm run build
 ```
 
-La instalación de Chromium se hace una vez por equipo, o cuando cambia la versión de Playwright. Las pruebas de navegador abren Nuxt automáticamente o reutilizan el servidor local si ya está activo en el puerto 3000.
+La instalación de Chromium se hace una vez por equipo, o cuando cambia la versión de Playwright. Las pruebas de interfaz inician su propio Nuxt en el puerto 3190 y usan `.nuxt-e2e` para no interferir con el servidor de desarrollo.
 
-Vitest comprueba las estimaciones. Playwright prueba los formularios, el historial, el comprobante y la administración con respuestas simuladas. El recorrido contra Nest y MongoDB se comprueba por separado. El workflow de GitHub ejecuta las comprobaciones al subir cambios.
+Vitest comprueba las estimaciones. Playwright prueba los formularios, el historial, el comprobante, el calendario y la administración con respuestas controladas. También ejecuta comprobaciones de accesibilidad con axe sobre las pantallas y componentes del recorrido. GitHub Actions ejecuta las comprobaciones al subir cambios.
+
+### Recorrido completo con la API y MongoDB
+
+Descarga ambos repositorios en la misma carpeta, uno al lado del otro. Instala sus dependencias y prepara el `.env` de la API siguiendo su README. Inicia solamente MongoDB desde la carpeta de la API:
+
+```powershell
+docker compose up -d --wait mongodb
+```
+
+Desde la carpeta de la web, ejecuta:
+
+```powershell
+pnpm run test:integration
+```
+
+La prueba inicia Nest en el puerto 3188 y Nuxt en el 3189. Registra una cuenta desde la interfaz, inicia sesión, confirma un cambio, abre su historial y detalle, renueva las cookies durante una recarga y cierra sesión. No simula las rutas de la aplicación: usa las dos aplicaciones y MongoDB reales. Solo el proveedor externo SUNAT se sustituye por una cotización fija en el servidor de pruebas.
+
+El servidor usa una base temporal `kambista_test_browser_<id>` y la elimina al cerrarse normalmente. Si se interrumpe por la fuerza, esa base puede permanecer y se puede borrar posteriormente; las bases de desarrollo no se eliminan. El servidor de pruebas nunca forma parte del arranque ni de la imagen de producción.
+
+Si los repositorios están en otras carpetas, configura `KAMBISTA_API_DIR` con la ruta del backend. En CI, `MONGODB_TEST_URI` indica la instancia de pruebas; en local se usa la conexión del `.env` de la API. El job `integration` de GitHub Actions descarga ambos repositorios y ejecuta el mismo recorrido.
 
 ## Imagen de producción
 
@@ -192,7 +212,7 @@ Este modo usa cookies Secure y necesita HTTPS para iniciar sesión desde el nave
 
 Las páginas conectan los formularios con los flujos de la aplicación. Los componentes contienen el calendario, los campos, el comprobante y la presentación de actividad. Cada componente mantiene sus estilos y `main.css` contiene los colores y reglas base.
 
-Las llamadas de negocio viven en `app/composables`. Las rutas de `server/api` se comunican con Nest y guardan el JWT en una cookie HttpOnly. La API valida los permisos y calcula el importe definitivo de cada operación.
+Las llamadas de negocio viven en `app/composables`. Las rutas de `server/api` se comunican con Nest y guardan los tokens de acceso y renovación en cookies HttpOnly. La API valida los permisos y calcula el importe definitivo de cada operación.
 
 - [Diseño y componentes](docs/diseno.md)
 - [Integración con la API](docs/integracion.md)

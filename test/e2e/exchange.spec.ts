@@ -1,9 +1,24 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function expectAccessible(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(
+    results.violations.map((item) => ({
+      id: item.id,
+      description: item.description,
+      nodes: item.nodes.map((node) => node.target),
+    })),
+  ).toEqual([]);
+}
 
 test('signed-in user can review an estimate and confirm a conversion', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({ json: { authenticated: false } }),
@@ -69,6 +84,7 @@ test('signed-in user can review an estimate and confirm a conversion', async ({
   expect((await loginResponse).ok()).toBe(true);
 
   await expect(page).toHaveURL('/');
+  await expectAccessible(page);
   const amountField = page.getByRole('textbox', { name: 'Monto que entregas' });
   await amountField.fill('100');
   await amountField.pressSequentially('abc');
@@ -89,6 +105,11 @@ test('signed-in user can review an estimate and confirm a conversion', async ({
   await expect(receipt).toContainText('65a000000000000000000099');
   await expect(receipt).toContainText('3.739');
   await expect(receipt).toContainText('Fecha y hora de Lima');
+  await expectAccessible(page);
+  await page.screenshot({
+    path: test.info().outputPath('receipt-mobile.png'),
+    fullPage: true,
+  });
   await receipt.getByRole('button', { name: 'Volver a cambiar' }).click();
   await expect(receipt).toBeHidden();
   await expect(page.getByRole('button', { name: 'Confirmar cambio' })).toBeFocused();
@@ -108,23 +129,30 @@ test('signed-in user can review an estimate and confirm a conversion', async ({
     const includesToday =
       query.get('startDate')! <= today && query.get('endDate')! >= today;
     return route.fulfill({
-      json: includesToday
-        ? [
-            {
-              id: '65a000000000000000000099',
-              monedaOrigen: 'USD',
-              monedaDestino: 'PEN',
-              monto: 100,
-              montoCambiado: 373.9,
-              tipoCambio: 3.739,
-              fecha: new Date().toISOString(),
-            },
-          ]
-        : [],
+      json: {
+        items: includesToday
+          ? [
+              {
+                id: '65a000000000000000000099',
+                monedaOrigen: 'USD',
+                monedaDestino: 'PEN',
+                monto: 100,
+                montoCambiado: 373.9,
+                tipoCambio: 3.739,
+                fecha: new Date().toISOString(),
+              },
+            ]
+          : [],
+        page: 1,
+        limit: 20,
+        total: includesToday ? 1 : 0,
+        pages: includesToday ? 1 : 0,
+      },
     });
   });
   await page.getByRole('link', { name: 'Ver operaciones' }).click();
   await expect(page.getByText('1 operación', { exact: true })).toBeVisible();
+  await expectAccessible(page);
   await expect(page.getByRole('list', { name: 'Operaciones' })).toContainText('373.90');
   await page.route('**/api/transactions/65a000000000000000000099', (route) =>
     route.fulfill({
@@ -165,6 +193,12 @@ test('signed-in user can review an estimate and confirm a conversion', async ({
   await expect(page.getByLabel('ID de usuario')).toHaveCount(0);
   await page.getByRole('button', { name: /^Desde/ }).click();
   const calendar = page.getByRole('dialog');
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await expect(calendar).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Desde/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(calendar).toBeVisible();
   await calendar.getByRole('spinbutton', { name: 'Año' }).fill('2020');
   await calendar.getByRole('spinbutton', { name: 'Año' }).press('Tab');
   await calendar.getByRole('combobox', { name: 'Mes' }).selectOption('1');
@@ -209,16 +243,23 @@ test('redirects unauthenticated users to sign in', async ({ page }) => {
 test('login keeps the form readable on desktop and mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeEnabled();
   const panel = page.getByRole('complementary', {
     name: 'Cambio de divisas',
     includeHidden: true,
   });
   await expect(panel).toBeVisible();
+  await expectAccessible(page);
+  await page.screenshot({
+    path: test.info().outputPath('login-desktop.png'),
+    fullPage: true,
+  });
   const form = await page.locator('form').boundingBox();
   expect(form?.width).toBeLessThanOrEqual(420);
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(panel).toBeHidden();
   await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeInViewport();
+  await expectAccessible(page);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -248,7 +289,7 @@ test('admin can find a person by name and return to their own history', async ({
   );
   await page.route('**/api/transactions/history?**', (route) => {
     requests.push(new URL(route.request().url()).searchParams.get('userId') ?? '');
-    return route.fulfill({ json: [] });
+    return route.fulfill({ json: { items: [], page: 1, limit: 20, total: 0, pages: 0 } });
   });
   await page.route('**/api/admin/users?**', (route) =>
     route.fulfill({
@@ -272,6 +313,7 @@ test('admin can find a person by name and return to their own history', async ({
     .getByRole('link', { name: 'Operaciones' })
     .click();
   const filter = page.getByLabel('Consultar usuario', { exact: true });
+  await expectAccessible(page);
   await filter.fill('María');
   await page.getByRole('button', { name: /María Pérez maria@example.com/ }).click();
   await page.getByRole('button', { name: 'Buscar' }).click();
@@ -365,4 +407,67 @@ test('admin activity updates after an operation event', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Actividad de usuarios' })).toContainText(
     '373.90',
   );
+  await expectAccessible(page);
+});
+
+test('history pagination keeps the applied filters and returns to the first page on search', async ({
+  page,
+}) => {
+  const queries: URLSearchParams[] = [];
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({ json: { authenticated: false } }),
+  );
+  await page.route('**/api/auth/login', (route) =>
+    route.fulfill({
+      json: {
+        usuario: { id: 'user-1', nombre: 'Ana', email: 'ana@example.test', rol: 'user' },
+      },
+    }),
+  );
+  await page.route('**/api/exchange-rates/latest', (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.route('**/api/transactions/history?**', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    queries.push(query);
+    const pageNumber = Number(query.get('page'));
+    return route.fulfill({
+      json: {
+        items: [
+          {
+            id: `operation-${pageNumber}`,
+            monedaOrigen: 'USD',
+            monedaDestino: 'PEN',
+            monto: pageNumber * 100,
+            montoCambiado: pageNumber * 373.9,
+            tipoCambio: 3.739,
+            fecha: new Date().toISOString(),
+          },
+        ],
+        total: 21,
+        page: pageNumber,
+        pages: 2,
+        limit: 20,
+      },
+    });
+  });
+  await page.goto('/login');
+  await page.getByLabel('Correo electrónico').fill('ana@example.test');
+  await page.getByLabel('Contraseña', { exact: true }).fill('password123');
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page).toHaveURL('/');
+  await page
+    .getByRole('navigation', { name: 'Navegación principal' })
+    .getByRole('link', { name: 'Operaciones' })
+    .click();
+  await expect(page.getByText('Página 1 de 2 · 21 operaciones')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByText('Página 2 de 2 · 21 operaciones')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+  expect(queries.at(-1)?.get('startDate')).toBe(queries[0].get('startDate'));
+  expect(queries.at(-1)?.get('endDate')).toBe(queries[0].get('endDate'));
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  await expect(page.getByText('Página 1 de 2 · 21 operaciones')).toBeVisible();
+  await expectAccessible(page);
 });

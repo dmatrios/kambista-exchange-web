@@ -1,6 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineNuxtConfig({
+  buildDir: process.env.KAMBISTA_TEST_BUILD_DIR ?? '.nuxt',
+  app: { head: { htmlAttrs: { lang: 'es-PE' } } },
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', 'shadcn-nuxt', '@nuxt/eslint'],

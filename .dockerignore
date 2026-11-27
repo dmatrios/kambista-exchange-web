@@ -4,6 +4,9 @@
 !.env.example
 node_modules
 .nuxt
+.nuxt-integration
+.nuxt-e2e
+.nuxt-build
 .output
 coverage
 playwright-report
