@@ -25,6 +25,12 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:e2e
       - run: pnpm run build
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-traces
+          path: test-results
+          retention-days: 7
 
   integration:
     runs-on: ubuntu-latest
@@ -65,3 +71,9 @@ jobs:
       - run: pnpm run test:integration
         env:
           MONGODB_TEST_URI: mongodb://127.0.0.1:27017/kambista_test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: integration-traces
+          path: kambista-exchange-web/test-results
+          retention-days: 7
